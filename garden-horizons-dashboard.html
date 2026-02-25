@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Garden Horizons Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:wght@300;400&display=swap');
+:root{
+  --bg:#080f09;--surface:#0e1a0f;--surface2:#112014;--border:#1d3320;
+  --text:#c8d8c0;--muted:#5a7a5e;--gold:#c9a84c;--gold2:#7a6020;
+  --green:#3aaa5a;--blue:#5aaeff;--purple:#9b59b6;--red:#e74c3c;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Crimson Pro',Georgia,serif;font-size:17px;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:40px 40px;opacity:.15;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding:28px 20px 60px}
+
+/* Header */
+header{display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--border);padding-bottom:20px;margin-bottom:28px}
+header h1{font-family:'Cinzel',serif;font-size:1.5rem;color:var(--gold);letter-spacing:.05em}
+header p{color:var(--muted);font-size:.84rem;margin-top:2px}
+.hright{margin-left:auto;text-align:right}
+.badge{display:inline-flex;align-items:center;gap:6px;background:rgba(58,170,90,.12);border:1px solid rgba(58,170,90,.3);color:var(--green);padding:4px 12px;border-radius:20px;font-size:.78rem;font-family:'Cinzel',serif;letter-spacing:.06em}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.4)}}
+.tsub{color:var(--muted);font-size:.75rem;margin-top:5px}
+
+/* Nav tabs */
+.nav{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:24px;overflow-x:auto}
+.nav button{background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);font-family:'Cinzel',serif;font-size:.8rem;letter-spacing:.07em;padding:10px 18px;cursor:pointer;white-space:nowrap;transition:all .2s}
+.nav button:hover{color:var(--text)}
+.nav button.active{color:var(--gold);border-bottom-color:var(--gold)}
+.tab{display:none}.tab.active{display:block}
+
+/* Stat cards */
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px;margin-bottom:24px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px 20px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.clbl{font-size:.7rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;font-family:'Cinzel',serif}
+.cval{font-size:1.9rem;font-weight:300;color:var(--gold);margin-top:4px;line-height:1}
+.csub{font-size:.77rem;color:var(--muted);margin-top:5px}
+
+/* Panels */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:20px}
+.grid1{display:grid;grid-template-columns:1fr;gap:18px;margin-bottom:20px}
+@media(max-width:780px){.grid2{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px}
+.sec{font-family:'Cinzel',serif;font-size:.8rem;font-weight:600;color:var(--gold);letter-spacing:.1em;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.sec::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* Item chips */
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+.chip{border-radius:6px;padding:8px 10px;border:1px solid}
+.cr{font-size:.62rem;text-transform:uppercase;letter-spacing:.08em;font-family:'Cinzel',serif;margin-bottom:2px}
+.cn{font-size:.84rem}.cq{font-size:.72rem;opacity:.65;margin-top:2px}
+.legendary{background:rgba(240,192,64,.08);border-color:rgba(240,192,64,.35);color:#f0c040}
+.epic{background:rgba(155,89,182,.08);border-color:rgba(155,89,182,.35);color:#9b59b6}
+.rare{background:rgba(52,152,219,.08);border-color:rgba(52,152,219,.35);color:#3498db}
+.uncommon{background:rgba(46,204,113,.08);border-color:rgba(46,204,113,.35);color:#2ecc71}
+.common{background:rgba(149,165,166,.08);border-color:rgba(149,165,166,.3);color:#95a5a6}
+
+/* Chart */
+.chart-panel{grid-column:1/-1}
+.chart-wrap{height:260px;position:relative}
+
+/* Server list in Overview */
+.scard{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:10px;cursor:pointer;transition:border-color .2s;display:flex;align-items:center;gap:12px}
+.scard:hover{border-color:var(--gold2)}
+.scard.active-card{border-color:var(--gold)}
+.sicon{width:38px;height:38px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.sinfo{flex:1;min-width:0}
+.sname{font-family:'Cinzel',serif;font-size:.85rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sid{color:var(--muted);font-size:.75rem;margin-top:2px}
+.stags{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.tag{font-size:.62rem;font-family:'Cinzel',serif;letter-spacing:.05em;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.tag-r{background:rgba(58,170,90,.15);color:var(--green);border:1px solid rgba(58,170,90,.3)}
+.tag-g{background:rgba(52,152,219,.15);color:var(--blue);border:1px solid rgba(52,152,219,.3)}
+.tag-w{background:rgba(201,168,76,.15);color:var(--gold);border:1px solid rgba(201,168,76,.3)}
+.sarrow{color:var(--muted);font-size:1.2rem}
+
+/* Per-server detail tab */
+.server-tab-nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px}
+.stab-btn{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--muted);font-family:'Cinzel',serif;font-size:.75rem;letter-spacing:.06em;padding:8px 14px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:6px}
+.stab-btn:hover{border-color:var(--gold2);color:var(--text)}
+.stab-btn.active{background:rgba(201,168,76,.1);border-color:var(--gold);color:var(--gold)}
+.stab-btn .dot2{width:8px;height:8px;border-radius:50%;background:var(--border)}
+.stab-btn.active .dot2{background:var(--green)}
+
+.server-detail{display:none}.server-detail.active{display:block}
+.detail-header{display:flex;align-items:center;gap:14px;margin-bottom:20px;padding:16px;background:var(--surface2);border:1px solid var(--border);border-radius:10px}
+.detail-icon{font-size:2rem}
+.detail-name{font-family:'Cinzel',serif;font-size:1.1rem;color:var(--gold)}
+.detail-id{color:var(--muted);font-size:.8rem;margin-top:2px}
+
+.cmd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:20px}
+.cmd-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px 16px}
+.cmd-card.enabled{border-color:rgba(58,170,90,.35);background:rgba(58,170,90,.05)}
+.cmd-card.disabled{opacity:.45}
+.cmd-name{font-family:'Cinzel',serif;font-size:.82rem;color:var(--text);display:flex;align-items:center;gap:8px}
+.cmd-name .status-icon{font-size:.9rem}
+.cmd-desc{color:var(--muted);font-size:.8rem;margin-top:5px;line-height:1.4}
+.cmd-channel{margin-top:8px;font-size:.75rem;color:var(--muted);display:flex;align-items:center;gap:5px}
+.cmd-channel span{color:var(--blue);font-size:.72rem}
+
+.ch-row{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;margin-bottom:8px;font-size:.85rem}
+.ch-hash{color:var(--gold);font-size:1rem;width:20px;text-align:center}
+.ch-id{flex:1;color:var(--text)}
+.ch-type{font-size:.65rem;font-family:'Cinzel',serif}
+
+.empty{color:var(--muted);font-style:italic;font-size:.88rem;padding:8px 0}
+.no-servers{text-align:center;padding:40px;color:var(--muted);font-style:italic}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <span style="font-size:2rem">🌱</span>
+    <div><h1>Garden Horizons</h1><p>Bot Admin Dashboard</p></div>
+    <div class="hright">
+      <div class="badge"><span class="dot"></span><span id="st">Loading…</span></div>
+      <div class="tsub" id="ref">—</div>
+    </div>
+  </header>
+
+  <!-- Top nav -->
+  <div class="nav">
+    <button class="active" onclick="showTab('overview')">📊 Overview</button>
+    <button onclick="showTab('stock')">🌾 Stock</button>
+    <button onclick="showTab('servers')">🌐 Servers</button>
+  </div>
+
+  <!-- ── OVERVIEW TAB ── -->
+  <div id="tab-overview" class="tab active">
+    <div class="stat-row">
+      <div class="card"><div class="clbl">Players Online</div><div class="cval" id="sPlayers">—</div><div class="csub">Roblox live</div></div>
+      <div class="card"><div class="clbl">All-time Peak</div><div class="cval" id="sPeak">—</div><div class="csub">Highest recorded</div></div>
+      <div class="card"><div class="clbl">Restocks</div><div class="cval" id="sRestocks">—</div><div class="csub">Since bot started</div></div>
+      <div class="card"><div class="clbl">Servers</div><div class="cval" id="sServerCount">—</div><div class="csub">Registered guilds</div></div>
+      <div class="card"><div class="clbl">Weather</div><div class="cval" id="sWeather" style="font-size:1.2rem;margin-top:8px">—</div><div class="csub" id="sWeatherSub">—</div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel chart-panel" style="grid-column:1/-1">
+        <div class="sec">📈 Player Count History</div>
+        <div class="chart-wrap"><canvas id="chart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="sec">🕒 Last Restock</div>
+      <div id="lastRestock"><span class="empty">Waiting for data…</span></div>
+    </div>
+  </div>
+
+  <!-- ── STOCK TAB ── -->
+  <div id="tab-stock" class="tab">
+    <div class="grid2">
+      <div class="panel"><div class="sec">🌾 Seeds in Stock</div><div class="items" id="seeds"><span class="empty">Loading…</span></div></div>
+      <div class="panel"><div class="sec">🔧 Gear in Stock</div><div class="items" id="gear"><span class="empty">Loading…</span></div></div>
+    </div>
+  </div>
+
+  <!-- ── SERVERS TAB ── -->
+  <div id="tab-servers" class="tab">
+    <!-- Per-server tab buttons -->
+    <div class="server-tab-nav" id="serverTabNav"></div>
+    <!-- Per-server detail panels -->
+    <div id="serverPanels"></div>
+  </div>
+
+</div>
+
+<script>
+let chart = null;
+let allServers = [];
+
+// ── Tab nav ──────────────────────────────────────────────────────────────
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ── Item chip ─────────────────────────────────────────────────────────────
+function chip(item) {
+  return `<div class="chip ${item.rarity||'common'}">
+    <div class="cr">${item.rarity||'common'}</div>
+    <div class="cn">${item.name}</div>
+    ${item.amount ? `<div class="cq">${item.amount}</div>` : ''}
+  </div>`;
+}
+
+// ── Chart ─────────────────────────────────────────────────────────────────
+function mkChart(labels, data) {
+  const ctx = document.getElementById('chart').getContext('2d');
+  if (chart) chart.destroy();
+  chart = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets: [{ data, borderColor: '#5aaeff', backgroundColor: 'rgba(90,174,255,0.10)', borderWidth: 2, fill: true, tension: 0.4, pointRadius: 0, pointHoverRadius: 4 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0e1a0f', borderColor: '#1d3320', borderWidth: 1, titleColor: '#c9a84c', bodyColor: '#c8d8c0', callbacks: { label: c => ' ' + (c.parsed.y ?? '—') + ' players' } } },
+      scales: {
+        x: { ticks: { color: '#5a7a5e', maxTicksLimit: 8, font: { size: 11 } }, grid: { color: 'rgba(29,51,32,.6)' } },
+        y: { ticks: { color: '#5a7a5e', font: { size: 11 } }, grid: { color: 'rgba(29,51,32,.6)' }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+// ── All available bot commands ─────────────────────────────────────────────
+const BOT_COMMANDS = [
+  { name: '/setup',          desc: 'Register this channel for restock alerts',          key: 'restock',  emoji: '🌱' },
+  { name: '/graph-setup',    desc: 'Post an auto-updating player count graph here',      key: 'graph',    emoji: '📈' },
+  { name: '/weather-setup',  desc: 'Register this channel for weather event alerts',     key: 'weather',  emoji: '🌦️' },
+  { name: '/remove',         desc: 'Stop restock alerts in this server',                 key: null,       emoji: '🗑️' },
+  { name: '/remove-weather', desc: 'Stop weather event alerts in this server',           key: null,       emoji: '🗑️' },
+];
+
+// ── Build per-server panels ────────────────────────────────────────────────
+function buildServerPanels(servers) {
+  // Group by guild
+  const guilds = {};
+  for (const s of servers) {
+    if (!guilds[s.guild_id]) guilds[s.guild_id] = { guild_id: s.guild_id, channels: [] };
+    guilds[s.guild_id].channels.push(s);
+  }
+
+  const guildList = Object.values(guilds);
+  document.getElementById('sServerCount').textContent = guildList.length;
+
+  const nav = document.getElementById('serverTabNav');
+  const panels = document.getElementById('serverPanels');
+  nav.innerHTML = '';
+  panels.innerHTML = '';
+
+  if (guildList.length === 0) {
+    panels.innerHTML = '<div class="no-servers">No servers registered yet.<br><span style="font-size:.85rem">Use /setup in a Discord server to get started.</span></div>';
+    return;
+  }
+
+  guildList.forEach((guild, i) => {
+    const id = 'sg-' + guild.guild_id;
+    const hasRestock = guild.channels.some(c => c.type === 'restock');
+    const hasGraph   = guild.channels.some(c => c.type === 'graph');
+    const hasWeather = guild.channels.some(c => c.type === 'weather');
+
+    // Tab button
+    const btn = document.createElement('button');
+    btn.className = 'stab-btn' + (i === 0 ? ' active' : '');
+    btn.innerHTML = `<span class="dot2"></span> Guild ${guild.guild_id.slice(-6)}`;
+    btn.onclick = () => {
+      document.querySelectorAll('.stab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.server-detail').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(id).classList.add('active');
+    };
+    nav.appendChild(btn);
+
+    // Tag list
+    const tagBadges = [
+      hasRestock ? '<span class="tag tag-r">RESTOCK</span>' : '',
+      hasGraph   ? '<span class="tag tag-g">GRAPH</span>'   : '',
+      hasWeather ? '<span class="tag tag-w">WEATHER</span>' : '',
+    ].join('');
+
+    // Commands section — show all commands, mark which are enabled
+    const cmdCards = BOT_COMMANDS.map(cmd => {
+      let enabled = false;
+      let channelId = null;
+      if (cmd.key === 'restock' && hasRestock) {
+        enabled = true;
+        channelId = guild.channels.find(c => c.type === 'restock')?.channel_id;
+      } else if (cmd.key === 'graph' && hasGraph) {
+        enabled = true;
+        channelId = guild.channels.find(c => c.type === 'graph')?.channel_id;
+      } else if (cmd.key === 'weather' && hasWeather) {
+        enabled = true;
+        channelId = guild.channels.find(c => c.type === 'weather')?.channel_id;
+      } else if (cmd.key === null) {
+        // Remove commands — show as available tools (not channel-bound)
+        enabled = hasRestock || hasGraph || hasWeather;
+      }
+
+      const channelBit = channelId
+        ? `<div class="cmd-channel">📌 Channel <span>${channelId}</span></div>`
+        : '';
+
+      return `<div class="cmd-card ${enabled ? 'enabled' : 'disabled'}">
+        <div class="cmd-name">
+          <span class="status-icon">${enabled ? '✅' : '➖'}</span>
+          ${cmd.emoji} ${cmd.name}
+        </div>
+        <div class="cmd-desc">${cmd.desc}</div>
+        ${channelBit}
+      </div>`;
+    }).join('');
+
+    // Channel list
+    const channelRows = guild.channels.map(c => {
+      const typeTag = c.type === 'restock' ? '<span class="tag tag-r">RESTOCK</span>'
+                    : c.type === 'graph'   ? '<span class="tag tag-g">GRAPH</span>'
+                    : '<span class="tag tag-w">WEATHER</span>';
+      return `<div class="ch-row">
+        <span class="ch-hash">#</span>
+        <span class="ch-id">${c.channel_id}</span>
+        ${typeTag}
+      </div>`;
+    }).join('');
+
+    // Detail panel
+    const panel = document.createElement('div');
+    panel.className = 'server-detail' + (i === 0 ? ' active' : '');
+    panel.id = id;
+    panel.innerHTML = `
+      <div class="detail-header">
+        <div class="detail-icon">🏰</div>
+        <div>
+          <div class="detail-name">Guild ${guild.guild_id}</div>
+          <div class="detail-id">ID: ${guild.guild_id}</div>
+          <div class="stags" style="margin-top:8px">${tagBadges}</div>
+        </div>
+      </div>
+
+      <div class="sec">⚙️ Bot Commands</div>
+      <div class="cmd-grid" style="margin-bottom:24px">${cmdCards}</div>
+
+      <div class="sec">📌 Registered Channels</div>
+      <div style="margin-bottom:8px">${channelRows || '<span class="empty">No channels</span>'}</div>
+    `;
+    panels.appendChild(panel);
+  });
+}
+
+// ── Main refresh ──────────────────────────────────────────────────────────
+async function refresh() {
+  try {
+    const [st, stk, hist, srv] = await Promise.all([
+      fetch('/api/status').then(r => r.json()),
+      fetch('/api/stock').then(r => r.json()),
+      fetch('/api/history').then(r => r.json()),
+      fetch('/api/servers').then(r => r.json()),
+    ]);
+
+    document.getElementById('st').textContent = 'Online';
+    document.getElementById('sPlayers').textContent = st.player_count || '—';
+    document.getElementById('sRestocks').textContent = st.restock_count ?? '—';
+
+    const counts = (hist.entries || []).map(e => e.players).filter(v => v != null);
+    document.getElementById('sPeak').textContent = counts.length ? Math.max(...counts).toLocaleString() : '—';
+
+    const w = stk.weather || 'Unknown';
+    const we = {Sunny:'☀️',Rain:'🌧️',Thunderstorm:'⛈️',Sandstorm:'🌪️',Snow:'❄️',Blizzard:'❄️',Fog:'🌫️',Starfall:'🌠'}[w] || '🌤️';
+    document.getElementById('sWeather').textContent = we + ' ' + w;
+    document.getElementById('sWeatherSub').textContent = stk.weather_active ? 'Currently active' : 'Not active';
+
+    if (stk.last_global_update) {
+      document.getElementById('lastRestock').innerHTML = `
+        <div style="color:var(--gold);margin-bottom:6px;font-family:'Cinzel',serif">${stk.last_global_update}</div>
+        <div style="font-size:.83rem;color:var(--muted)">${(stk.seeds||[]).map(s=>s.name).join(', ')||'—'}</div>
+      `;
+    }
+
+    // Stock tab
+    const seedsEl = document.getElementById('seeds');
+    const gearEl  = document.getElementById('gear');
+    seedsEl.innerHTML = stk.seeds?.length ? stk.seeds.map(chip).join('') : '<span class="empty">None in stock</span>';
+    gearEl.innerHTML  = stk.gear?.length  ? stk.gear.map(chip).join('')  : '<span class="empty">None in stock</span>';
+
+    // Chart
+    const entries = (hist.entries || []).slice(-144);
+    mkChart(entries.map(e => e.label), entries.map(e => e.players));
+
+    // Servers tab
+    buildServerPanels(srv.servers || []);
+
+    document.getElementById('ref').textContent = 'Updated ' + new Date().toLocaleTimeString();
+  } catch (e) {
+    document.getElementById('st').textContent = 'Error';
+    console.error(e);
+  }
+}
+
+refresh();
+setInterval(refresh, 30000);
+</script>
+</body>
+</html>
